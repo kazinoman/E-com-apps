@@ -160,6 +160,12 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
                     <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.reconciliation.freightBdt)}</span>
                   </div>
                 )}
+                {order.storageFeeBdt ? (
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-[#8C93A3]">Storage fee</span>
+                    <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.storageFeeBdt)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between items-center">
                   <span className="text-[14px] font-medium text-[#8C93A3]">Paid</span>
                   <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.paidBdt)}</span>

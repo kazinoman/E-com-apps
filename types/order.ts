@@ -92,6 +92,8 @@ export interface Order {
 
   itemsTotalBdt: number;
   shippingBdt: number;
+  /** Fee for keeping the order in our warehouse past the free days (0 when none; older API omits it). */
+  storageFeeBdt?: number;
   /** Shipping mode chosen at checkout: air (default) or sea. */
   shippingMode: "air" | "sea" | null;
   /** Advance percentage applied at checkout. */
