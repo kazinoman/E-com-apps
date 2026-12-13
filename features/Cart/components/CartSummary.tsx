@@ -33,14 +33,14 @@ export const CartSummary = () => {
         </div> */}
 
         <div className="flex justify-between items-center pt-3 border-t border-border">
-          <span className="text-gray-600 dark:text-gray-400">Advance (70%)</span>
-          <span className="font-bold text-base text-gray-900 dark:text-gray-100">{taka(cartTotal * 0.7)}</span>
+          <span className="text-gray-600 dark:text-gray-400">Advance ({Math.round(advancePct * 100)}%)</span>
+          <span className="font-bold text-base text-gray-900 dark:text-gray-100">{taka(advanceDueBdt)}</span>
         </div>
       </div>
 
       <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-900 rounded-lg p-3 mb-4">
         <p className="text-sm text-blue-800 dark:text-blue-300 font-medium leading-snug">
-          Pay {taka(cartTotal * 0.7)} (70% advance) to place order. Shipping and customs charges will be added.
+          No payment now. After we confirm your order by phone you pay the {taka(advanceDueBdt)} advance; shipping and customs are added when it reaches Bangladesh.
         </p>
       </div>
 

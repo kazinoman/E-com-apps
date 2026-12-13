@@ -149,7 +149,7 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
                 </div> */}
                 {order.advancePct ? (
                   <div className="flex justify-between items-center">
-                    <span className="text-[14px] font-medium text-[#8C93A3]">Advance ({order.advancePct}%)</span>
+                    <span className="text-[14px] font-medium text-[#8C93A3]">Advance ({Math.round(order.advancePct * 100)}%)</span>
                     <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.advanceDueBdt)}</span>
                   </div>
                 ) : null}
@@ -174,15 +174,19 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
             {order.status !== "cancelled" && (
               <div className={`rounded-xl p-4 border ${order.dueBdt > 0 ? "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-900" : "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-900"}`}>
                 <div className="flex justify-between items-center">
-                  <span className="text-[14px] font-bold text-[#333333] dark:text-white">Due now</span>
+                  <span className="text-[14px] font-bold text-[#333333] dark:text-white">Left to pay</span>
                   <span className={`text-[18px] font-black ${order.dueBdt > 0 ? "text-amber-700 dark:text-amber-400" : "text-green-700 dark:text-green-400"}`}>{taka(order.dueBdt)}</span>
                 </div>
                 <p className="text-sm text-[#333333] dark:text-gray-300 mt-2 leading-snug">
                   {order.dueBdt <= 0
                     ? "Nothing to pay right now. We'll email you if anything changes."
                     : order.status === "placed"
-                      ? "We'll call you to confirm this order and tell you how to pay the advance."
-                      : "Please pay this amount. Our team will contact you with payment details; your order moves on once it is received."}
+                      ? `Nothing to pay yet. We'll call you to confirm this order, then you pay the ${taka(order.advanceDueBdt)} advance.`
+                      : !order.reconciliation && order.paidBdt >= order.advanceDueBdt
+                        ? "Advance received. The rest, plus freight, is paid when your order reaches Bangladesh."
+                        : !order.reconciliation
+                          ? `Please pay the ${taka(order.advanceDueBdt - order.paidBdt)} still owed on the advance. Our team will contact you with payment details.`
+                          : "Please pay this amount. Our team will contact you with payment details; your order moves on once it is received."}
                 </p>
               </div>
             )}

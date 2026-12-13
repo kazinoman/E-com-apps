@@ -457,7 +457,7 @@ export const ProductInfo = ({ product, selectedSku: externalSku, onSkuSelect, ad
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <p className="text-slate-600 dark:text-gray-300">
-                  <span className="font-semibold text-slate-800 dark:text-gray-100">Pay 70% now</span>, rest on delivery
+                  <span className="font-semibold text-slate-800 dark:text-gray-100">Nothing to pay at checkout</span>, {Math.round(advancePct * 100)}% advance after we confirm by phone, rest on delivery
                 </p>
               </div>
               

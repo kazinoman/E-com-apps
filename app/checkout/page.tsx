@@ -294,7 +294,7 @@ export default function CheckoutPage() {
                 <p className="text-[14px] text-gray-700 dark:text-gray-200">No payment now.</p>
                 <p className="text-[13px] text-[#8C93A3] mt-1">
                   We will call you to confirm the order and tell you how to pay the
-                  {advancePct ? ` ${advancePct}%` : ""} advance{advanceDueBdt ? ` (${taka(advanceDueBdt)})` : ""}.
+                  {advancePct ? ` ${Math.round(advancePct * 100)}%` : ""} advance{advanceDueBdt ? ` (${taka(advanceDueBdt)})` : ""}.
                   The rest, including freight, is paid when your order arrives in Bangladesh.
                 </p>
               </div>
@@ -345,7 +345,7 @@ export default function CheckoutPage() {
                   <span className="text-[14px] text-[#8C93A3] italic">On delivery</span>
                 </div> */}
                 <div className="flex justify-between">
-                  <span className="text-[14px] text-[#8C93A3]">Advance ({advancePct}%)</span>
+                  <span className="text-[14px] text-[#8C93A3]">Advance ({Math.round(advancePct * 100)}%)</span>
                   <span className="text-[14px] font-semibold text-[#1C244B] dark:text-white">{taka(advanceDueBdt)}</span>
                 </div>
               </div>
