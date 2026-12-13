@@ -138,7 +138,7 @@ export default async function PaymentReturnPage({
           <div className="flex justify-between items-center">
             <span className="text-[14px] text-[#8C93A3]">Status</span>
             <span className="text-[14px] font-medium text-[#1C244B] dark:text-white">
-              {statusLabel(order.status)}
+              {order.statusLabel ?? statusLabel(order.status)}
             </span>
           </div>
           <div className="flex justify-between items-center pt-4 border-t border-border">

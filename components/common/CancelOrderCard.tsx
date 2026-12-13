@@ -87,7 +87,7 @@ export function CancelOrderCard({ order }: CancelOrderCardProps) {
         
         <div className="flex items-center justify-between">
           <div className={`px-3 py-1.5 rounded-md text-[13px] font-bold ${getStatusColor(order.status)}`}>
-            {statusLabel(order.status)}
+            {order.statusLabel ?? statusLabel(order.status)}
           </div>
           <div className="flex items-center gap-4">
             <div className="text-[18px] font-black text-foreground">

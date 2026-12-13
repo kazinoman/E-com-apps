@@ -19,8 +19,8 @@ import type { CheckoutTerms } from "@/lib/types/checkout-terms";
  * note. The server prices the order from the cart it already holds — sending
  * items or totals from here would let the browser name its own price.
  *
- * There are no card fields. Card details are entered on SSLCommerz's own
- * hosted page after the redirect.
+ * Nothing is paid here. Staff call the customer to confirm the order, then
+ * collect the advance; the order page shows what is due.
  */
 
 type Address = {
@@ -54,7 +54,6 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(true);
   const [addressId, setAddressId] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "sslcommerz">("cod");
   const [shippingMode, setShippingMode] = useState<"air" | "sea">("air");
   const [orderNote, setOrderNote] = useState("");
   const [terms, setTerms] = useState<CheckoutTerms | null>(null);
@@ -82,13 +81,6 @@ export default function CheckoutPage() {
       setShippingMode("air");
     }
   }, [shippingMode, seaAvailable]);
-
-  // Sea mode only supports COD (advance collected by merchant).
-  useEffect(() => {
-    if (shippingMode === "sea" && paymentMethod !== "cod") {
-      setPaymentMethod("cod");
-    }
-  }, [shippingMode, paymentMethod]);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,7 +119,6 @@ export default function CheckoutPage() {
     setIsLoading(true);
     const res = await createOrder({
       addressId,
-      paymentMethod,
       shippingMode,
       notes: orderNote.trim() || undefined,
     });
@@ -143,9 +134,6 @@ export default function CheckoutPage() {
         setShippingMode("air");
       } else if (code === "SEA_ORDER_BELOW_MINIMUM") {
         toast.error("Your order does not meet the minimum for sea shipping.");
-      } else if (code === "SEA_REQUIRES_MANUAL_PAYMENT") {
-        toast.error("Sea orders require advance payment (COD).");
-        setPaymentMethod("cod");
       } else {
         toast.error(res.error ?? "Failed to confirm order.");
       }
@@ -155,14 +143,6 @@ export default function CheckoutPage() {
     // Checkout consumes the cart server-side; pull the emptied one rather than
     // clearing a copy locally.
     await refresh();
-
-    // An online payment is not finished until SSLCommerz says so — follow the
-    // redirect the backend handed back instead of showing a confirmation.
-    const redirect = res.data?.gatewayRedirectUrl;
-    if (redirect) {
-      window.location.href = redirect;
-      return;
-    }
 
     toast.success("Order confirmed successfully!");
     router.push(`/order-confirmation/${res.data?.order?.id}`);
@@ -307,38 +287,16 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Payment method */}
+            {/* Payment: nothing is charged at checkout */}
             <div className="pt-4">
-              <h3 className="text-[14px] font-medium text-gray-700 dark:text-gray-300 mb-3">Payment method</h3>
-              <div className="space-y-3">
-                {([
-                  { id: "cod" as const, label: "Advance payment", hint: "Pay the advance now. Freight is collected on delivery." },
-                  ...(shippingMode === "sea"
-                    ? []
-                    : [{ id: "sslcommerz" as const, label: "Online payment", hint: "Card, mobile banking or net banking via SSLCommerz." }]),
-                ] as const).map((option) => (
-                  <div
-                    key={option.id}
-                    onClick={() => setPaymentMethod(option.id)}
-                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-colors ${
-                      paymentMethod === option.id
-                        ? "border-gray-800 dark:border-gray-600 bg-card shadow-sm"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 mt-1 rounded-full border flex items-center justify-center shrink-0 ${
-                        paymentMethod === option.id ? "border-gray-800" : "border-gray-400"
-                      }`}
-                    >
-                      {paymentMethod === option.id && <div className="w-2 h-2 bg-gray-800 rounded-full" />}
-                    </div>
-                    <div className="text-left">
-                      <span className="text-[14px] text-gray-700 dark:text-gray-200">{option.label}</span>
-                      <p className="text-[13px] text-[#8C93A3] mt-1">{option.hint}</p>
-                    </div>
-                  </div>
-                ))}
+              <h3 className="text-[14px] font-medium text-gray-700 dark:text-gray-300 mb-3">Payment</h3>
+              <div className="p-4 rounded-xl border border-border bg-card text-left">
+                <p className="text-[14px] text-gray-700 dark:text-gray-200">No payment now.</p>
+                <p className="text-[13px] text-[#8C93A3] mt-1">
+                  We will call you to confirm the order and tell you how to pay the
+                  {advancePct ? ` ${advancePct}%` : ""} advance{advanceDueBdt ? ` (${taka(advanceDueBdt)})` : ""}.
+                  The rest, including freight, is paid when your order arrives in Bangladesh.
+                </p>
               </div>
             </div>
           </div>
@@ -387,20 +345,20 @@ export default function CheckoutPage() {
                   <span className="text-[14px] text-[#8C93A3] italic">On delivery</span>
                 </div> */}
                 <div className="flex justify-between">
-                  <span className="text-[14px] text-[#8C93A3]">Advance (70%)</span>
-                  <span className="text-[14px] font-semibold text-[#1C244B] dark:text-white">{taka(cartTotal * 0.7)}</span>
+                  <span className="text-[14px] text-[#8C93A3]">Advance ({advancePct}%)</span>
+                  <span className="text-[14px] font-semibold text-[#1C244B] dark:text-white">{taka(advanceDueBdt)}</span>
                 </div>
               </div>
 
               <div className="flex justify-between items-center pt-4 border-t border-border">
-                <span className="text-[16px] font-bold text-[#1C244B] dark:text-white">Pay now</span>
-                <span className="text-[18px] font-bold text-[#1C244B] dark:text-white">{taka(cartTotal * 0.7)}</span>
+                <span className="text-[16px] font-bold text-[#1C244B] dark:text-white">Due now</span>
+                <span className="text-[18px] font-bold text-[#1C244B] dark:text-white">{taka(0)}</span>
               </div>
             </div>
 
             <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-900 rounded-xl p-4 mb-6">
               <p className="text-sm text-blue-800 dark:text-blue-300 font-medium leading-snug">
-                Pay {taka(cartTotal * 0.7)} (70% advance) to place order. Shipping and customs charges will be added.
+                Place the order now and pay nothing yet. After our call you pay the {taka(advanceDueBdt)} advance; shipping and customs are added when the order reaches Bangladesh.
               </p>
             </div>
 

@@ -35,21 +35,31 @@ export interface OrderPayment {
 export interface OrderHistoryEvent {
   fromStatus: string | null;
   toStatus: string;
+  /** Plain label from the backend; falls back to `statusLabel()`. */
+  toStatusLabel?: string;
   reason: string | null;
   actor: string | null;
   at: string;
 }
 
-/** Every state the backend's order machine knows (`order-state.ts`). */
+/** Every state the backend's order machine knows (`backend/src/modules/orders/order-state.ts`). */
 export type OrderStatus =
-  | "pending"
-  | "awaiting_payment"
-  | "paid"
+  | "placed"
   | "confirmed"
-  | "shipped"
+  | "purchasing"
+  | "purchased"
+  | "vendor_shipped"
+  | "china_warehouse"
+  | "in_transit"
+  | "bd_customs"
+  | "bd_warehouse"
+  | "awaiting_final_payment"
+  | "ready"
+  | "out_for_delivery"
   | "delivered"
-  | "cancelled"
-  | "refunded";
+  | "closed"
+  | "on_hold"
+  | "cancelled";
 
 export interface Reconciliation {
   actualWeightKg: number;
@@ -62,6 +72,8 @@ export interface Order {
   id: string;
   orderNo: string;
   status: OrderStatus | string;
+  /** Plain label from the backend, e.g. "At China warehouse". */
+  statusLabel?: string;
   paymentMethod: string;
 
   /**
@@ -88,6 +100,8 @@ export interface Order {
   advanceDueBdt: number;
   /** Total actually paid so far. */
   paidBdt: number;
+  /** What the customer still owes right now (goods + freight once weighed − paid). */
+  dueBdt: number;
   /** Filled once the parcel is weighed and freight is computed. */
   reconciliation: Reconciliation | null;
   grandTotalBdt: number;
@@ -109,17 +123,26 @@ export interface Order {
 }
 
 /** Statuses a shopper reads as finished. */
-export const FINISHED_STATUSES = new Set(["delivered", "cancelled", "refunded"]);
+export const FINISHED_STATUSES = new Set(["delivered", "closed", "cancelled"]);
 
+// Mirrors ORDER_STATUS_LABELS in the backend; used when a response has no label.
 const STATUS_LABELS: Record<string, string> = {
-  pending: "Pending",
-  awaiting_payment: "Awaiting payment",
-  paid: "Paid",
+  placed: "Order placed",
   confirmed: "Confirmed",
-  shipped: "Shipped",
+  purchasing: "Purchasing",
+  purchased: "Purchased",
+  vendor_shipped: "Shipped by vendor",
+  china_warehouse: "At China warehouse",
+  in_transit: "In transit",
+  bd_customs: "At Bangladesh customs",
+  bd_warehouse: "At Bangladesh warehouse",
+  awaiting_final_payment: "Awaiting final payment",
+  ready: "Ready",
+  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
+  closed: "Closed",
+  on_hold: "On hold",
   cancelled: "Cancelled",
-  refunded: "Refunded",
 };
 
 export const statusLabel = (status: string) => STATUS_LABELS[status] ?? status;

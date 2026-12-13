@@ -4,7 +4,7 @@ import { CancelOrderCard } from "@/components/common/CancelOrderCard";
 export default async function CancelOrdersPage() {
   const orders = await getActiveOrders();
   const cancellableOrders = orders.filter(
-    (o) => o.status === "pending" || o.status === "awaiting_payment"
+    (o) => o.status === "placed" || o.status === "confirmed"
   );
 
   return (

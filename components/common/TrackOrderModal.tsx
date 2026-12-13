@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Package, FileText, Truck, Box } from "lucide-react";
+import { X, Package, ShoppingBag, Plane, Truck, Box } from "lucide-react";
 import { OrderHistoryEvent, statusLabel } from "@/types/order";
 
 interface TrackOrderModalProps {
@@ -8,8 +8,8 @@ interface TrackOrderModalProps {
   onClose: () => void;
   /** The order's real status transitions, oldest first. */
   history: OrderHistoryEvent[];
-  /** "cod" orders never pass through `paid`, so that stage is not shown. */
-  paymentMethod: string;
+  /** Current status; decides which summary steps are ticked. */
+  status: string;
 }
 
 /**
@@ -19,15 +19,25 @@ interface TrackOrderModalProps {
  */
 type TimelineRow = { status: string; date: string; time: string };
 
-export function TrackOrderModal({ isOpen, onClose, history, paymentMethod }: TrackOrderModalProps) {
+// Lifecycle order (backend order-state.ts); on_hold/cancelled sit outside it.
+const LIFECYCLE = [
+  "placed", "confirmed", "purchasing", "purchased", "vendor_shipped", "china_warehouse",
+  "in_transit", "bd_customs", "bd_warehouse", "awaiting_final_payment", "ready",
+  "out_for_delivery", "delivered", "closed",
+];
+
+export function TrackOrderModal({ isOpen, onClose, history, status }: TrackOrderModalProps) {
   if (!isOpen) return null;
 
-  const reached = new Set(history.map((h) => h.toStatus));
+  // On hold: progress is wherever the order was before it was held.
+  const lastLive = [...history].reverse().find((h) => LIFECYCLE.includes(h.toStatus))?.toStatus;
+  const at = LIFECYCLE.indexOf(LIFECYCLE.includes(status) ? status : lastLive ?? "placed");
+  const reachedStage = (s: string) => at >= LIFECYCLE.indexOf(s);
 
   const timeline: TimelineRow[] = history.map((event) => {
     const at = new Date(event.at);
     return {
-      status: statusLabel(event.toStatus),
+      status: event.toStatusLabel ?? statusLabel(event.toStatus),
       date: at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
       time: at.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }),
     };
@@ -44,16 +54,14 @@ export function TrackOrderModal({ isOpen, onClose, history, paymentMethod }: Tra
     </svg>
   );
 
-  // The stages the backend's order machine actually has — no invented
-  // "Ready to ship" step that nothing ever sets.
+  // Six customer-facing milestones grouped from the 16 backend stages.
   const steps = [
     { label: "Placed", icon: Package, completed: true },
-    ...(paymentMethod === "cod"
-      ? []
-      : [{ label: "Paid", icon: FileText, completed: reached.has("paid") }]),
-    { label: "Confirmed", icon: Box, completed: reached.has("confirmed") },
-    { label: "Shipped", icon: Truck, completed: reached.has("shipped") },
-    { label: "Delivered", icon: BoxCheckIcon, completed: reached.has("delivered") },
+    { label: "Confirmed", icon: Box, completed: reachedStage("confirmed") },
+    { label: "Purchased", icon: ShoppingBag, completed: reachedStage("purchased") },
+    { label: "On the way", icon: Plane, completed: reachedStage("china_warehouse") },
+    { label: "In Bangladesh", icon: Truck, completed: reachedStage("bd_warehouse") },
+    { label: "Delivered", icon: BoxCheckIcon, completed: reachedStage("delivered") },
   ];
 
   // Group timeline by date

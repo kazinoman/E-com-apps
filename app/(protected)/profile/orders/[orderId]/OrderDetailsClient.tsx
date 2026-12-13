@@ -88,7 +88,7 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
           <div className="border border-gray-200 dark:border-border rounded-2xl p-4">
             <div className="flex items-center justify-between mb-4">
               <div className={`px-2 py-1 rounded text-[11px] font-bold inline-block ${getStatusColor(order.status)}`}>
-                {statusLabel(order.status)}
+                {order.statusLabel ?? statusLabel(order.status)}
               </div>
               <div className="text-right">
                 <div className="text-[12px] font-bold text-[#8C93A3] mb-1">{totalItems} items</div>
@@ -147,18 +147,22 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
                     {order.reconciliation ? taka(order.reconciliation.freightBdt) : "On delivery"}
                   </span>
                 </div> */}
-                <div className="flex justify-between items-center">
-                  <span className="text-[14px] font-medium text-[#8C93A3]">Advance (70%)</span>
-                  <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.itemsTotalBdt * 0.7)}</span>
-                </div>
+                {order.advancePct ? (
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-[#8C93A3]">Advance ({order.advancePct}%)</span>
+                    <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.advanceDueBdt)}</span>
+                  </div>
+                ) : null}
                 {order.reconciliation && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[14px] font-medium text-[#8C93A3]">Balance due</span>
-                    <span className="text-[14px] font-bold text-amber-600 dark:text-amber-400">
-                      {taka(order.reconciliation.balanceDueBdt)}
-                    </span>
+                    <span className="text-[14px] font-medium text-[#8C93A3]">Freight ({order.reconciliation.actualWeightKg} kg)</span>
+                    <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.reconciliation.freightBdt)}</span>
                   </div>
                 )}
+                <div className="flex justify-between items-center">
+                  <span className="text-[14px] font-medium text-[#8C93A3]">Paid</span>
+                  <span className="text-[14px] font-bold text-[#8C93A3]">{taka(order.paidBdt)}</span>
+                </div>
               </div>
 
               <div className="flex justify-between items-center">
@@ -167,11 +171,21 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
               </div>
             </div>
 
-            <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-900 rounded-xl p-4">
-              <p className="text-sm text-blue-800 dark:text-blue-300 font-medium leading-snug">
-                70% advance ({taka(order.itemsTotalBdt * 0.7)}) applies to this order. Shipping and customs charges will be added.
-              </p>
-            </div>
+            {order.status !== "cancelled" && (
+              <div className={`rounded-xl p-4 border ${order.dueBdt > 0 ? "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-900" : "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-900"}`}>
+                <div className="flex justify-between items-center">
+                  <span className="text-[14px] font-bold text-[#333333] dark:text-white">Due now</span>
+                  <span className={`text-[18px] font-black ${order.dueBdt > 0 ? "text-amber-700 dark:text-amber-400" : "text-green-700 dark:text-green-400"}`}>{taka(order.dueBdt)}</span>
+                </div>
+                <p className="text-sm text-[#333333] dark:text-gray-300 mt-2 leading-snug">
+                  {order.dueBdt <= 0
+                    ? "Nothing to pay right now. We'll email you if anything changes."
+                    : order.status === "placed"
+                      ? "We'll call you to confirm this order and tell you how to pay the advance."
+                      : "Please pay this amount. Our team will contact you with payment details; your order moves on once it is received."}
+                </p>
+              </div>
+            )}
           </div>
 
           <div>
@@ -201,7 +215,7 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
               <div>
                 <div className="text-[12px] font-bold text-[#333333] dark:text-white mb-1">Payment method</div>
                 <div className="text-[13px] font-medium text-[#8C93A3]">
-                  {order.paymentMethod === "cod" ? "Advance payment" : "Online payment"}
+                  {order.paymentMethod === "sslcommerz" ? "Online payment" : "Advance payment"}
                 </div>
               </div>
 
@@ -244,8 +258,7 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
         isOpen={isTrackModalOpen} 
         onClose={() => setIsTrackModalOpen(false)} 
         history={order.history ?? []}
-        paymentMethod={order.paymentMethod}
-      
+        status={String(order.status)}
       />
     </div>
   );

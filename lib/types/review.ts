@@ -114,8 +114,6 @@ export const REVIEW_BODY_MAX = 4000;
  * answers 403 if this list ever drifts.
  */
 export const REVIEWABLE_ORDER_STATUSES = new Set([
-  "paid",
-  "confirmed",
-  "shipped",
   "delivered",
+  "closed",
 ]);

@@ -3,7 +3,7 @@
 import { Order } from "@/types/order";
 import { orders as ordersUrls } from "@/lib/api/apiUrls";
 import { api } from "@/lib/api/axios";
-import { clearPendingOrder, writePendingOrder } from "@/lib/pending-order";
+import { clearPendingOrder } from "@/lib/pending-order";
 
 /**
  * Orders belong to the session — there is no user id in any path here.
@@ -56,34 +56,20 @@ export async function getOrder(id: string): Promise<Order | null> {
 /**
  * Placing an order is `POST /checkout`, not `POST /orders`.
  *
- * The body is the address the customer picked plus the payment method; the
+ * The body is the address the customer picked; the
  * server prices the order from the cart it already holds, so no line items and
- * no totals are sent from here. An sslcommerz order comes back with
- * `gatewayRedirectUrl` to send the browser to.
+ * no totals are sent from here.
  */
 export async function createOrder(input: {
   addressId: string;
-  paymentMethod: "cod" | "sslcommerz";
   shippingMode?: "air" | "sea";
   notes?: string;
 }) {
   try {
-    // Snake-cased to address_id / payment_method by the request interceptor.
-    const res = await api.post(ordersUrls.create, input);
+    // Nothing is paid at checkout; `cod` is the only method the backend accepts.
+    const res = await api.post(ordersUrls.create, { ...input, paymentMethod: "cod" });
     const data = res.data?.data;
-
-    /*
-     * An online payment sends the shopper off to SSLCommerz, which returns
-     * them to a fixed URL carrying no order reference we can trust. Remember
-     * which order they went to pay for, so the page that greets them on the
-     * way back can report on the real one. COD never leaves the site, so it
-     * clears any stale value instead.
-     */
-    if (data?.gatewayRedirectUrl && data?.order?.id) {
-      await writePendingOrder(String(data.order.id));
-    } else {
-      await clearPendingOrder();
-    }
+    await clearPendingOrder();
 
     return { ok: true, data };
   } catch (error) {
