@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Order, statusLabel, taka } from "@/types/order";
 import { TrackOrderModal } from "@/components/common/TrackOrderModal";
@@ -12,9 +12,10 @@ interface OrderDetailsClientProps {
   order: Order;
   backUrl?: string;
   onBack?: () => void;
+  children?: ReactNode;
 }
 
-export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", onBack }: OrderDetailsClientProps) {
+export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", onBack, children }: OrderDetailsClientProps) {
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
 
   /*
@@ -257,6 +258,8 @@ export function OrderDetailsClient({ order, backUrl = "/profile/orders/active", 
           </div>
         </div>
       </div>
+
+      {children}
 
       <TrackOrderModal 
         isOpen={isTrackModalOpen} 

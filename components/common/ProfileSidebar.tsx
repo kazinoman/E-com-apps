@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User, MapPin, Heart, Crosshair, ClipboardList, Package, LogOut, Menu, CheckCircle2, AlertCircle } from "lucide-react";
+import { User, MapPin, Heart, Crosshair, ClipboardList, Package, LogOut, Menu, CheckCircle2, AlertCircle, Wallet, type LucideIcon } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -17,6 +17,7 @@ import Image from "next/image";
 const accountItems = [
   { name: "My Account", href: "/profile/my-profile", icon: User },
   { name: "My Address", href: "/profile/address", icon: MapPin },
+  { name: "Wallet", href: "/profile/wallet", icon: Wallet },
   { name: "My Wishlists", href: "/profile/wishlist", icon: Heart },
   { name: "Complaints", href: "/profile/complain", icon: AlertCircle },
 ];
@@ -41,7 +42,7 @@ export function ProfileSidebar() {
     return activeItem ? activeItem.name : "Profile Menu";
   };
 
-  const renderLink = (item: { name: string; href: string; icon: any }) => {
+  const renderLink = (item: { name: string; href: string; icon: LucideIcon }) => {
     const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
     return (
       <Link

@@ -32,6 +32,7 @@ export const search = {
 
 export const profile = {
   me: "/me",
+  wallet: "/me/wallet",
   password: "/me/password",
   email: {
     request: "/me/email/request",
@@ -94,6 +95,7 @@ export const checkout = {
 export const orders = {
   list: "/orders",
   detail: (id: string) => `/orders/${id}`,
+  returns: (id: string) => `/orders/${id}/returns`,
   create: "/checkout",
   cancel: (id: string) => `/orders/${id}/cancel`,
   track: "/track-order",
